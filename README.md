@@ -38,7 +38,7 @@ Skills run as `/tjstack:<skill>`, for example `/tjstack:tj-mode`. To load a loca
 }
 ```
 
-To enable the Antigravity plugin rule and session-metrics hooks as well, register `tjstack/` via `.agents/plugins.json` or `~/.gemini/config/plugins.json` (`tjstack/plugin.json`, `tjstack/hooks.json`, `tjstack/rules/AGENTS.md`).
+To enable the session-metrics hooks as well, register `tjstack/` via `.agents/plugins.json` or `~/.gemini/config/plugins.json` (`tjstack/plugin.json`, `tjstack/hooks.json`).
 
 ## Set up
 
