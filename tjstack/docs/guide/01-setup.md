@@ -15,7 +15,7 @@ Setup takes about ten minutes. You install the plugin, answer three questions in
 
 Working from a clone? Start Claude Code with `claude --plugin-dir ./tjstack`. Remember the namespace: in Claude Code, every command on these pages starts with `tjstack:`.
 
-**Antigravity.** Open this repository directly (`.agents/skills.json` registers all skill categories), or inherit `/path/to/tjstack/.agents/skills.json` from your project's `.agents/skills.json` or `~/.gemini/config/skills.json`. To load the plugin rule and session-metrics hooks as well, register `tjstack/` in `.agents/plugins.json` or `~/.gemini/config/plugins.json`.
+**Antigravity.** Open this repository directly (`.agents/skills.json` registers all skill categories), or inherit `/path/to/tjstack/.agents/skills.json` from your project's `.agents/skills.json` or `~/.gemini/config/skills.json`. To load the session-metrics hooks as well, register `tjstack/` in `.agents/plugins.json` or `~/.gemini/config/plugins.json`.
 
 Nothing runs just because the plugin is installed. Nearly all tjstack skills carry `disable-model-invocation: true`. They load when you type their command or when a running skill reads them by path, never because a word in your message happened to match.
 
