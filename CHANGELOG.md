@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0](https://github.com/thojou/tjstack/compare/tjstack-v1.0.0...tjstack-v1.0.0) (2026-12-10)
+
+
+### Features
+
+* add Antigravity compatibility, harness translation, and hooks ([68cd5b9](https://github.com/thojou/tjstack/commit/68cd5b9bb2ba3aa86f48ffec8972fcdb5608a1f5))
+
 ## [1.0.0](https://github.com/thojou/tjstack/compare/tjstack-v0.1.0...tjstack-v1.0.0) (2026-11-25)
 
 
