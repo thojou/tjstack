@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// tjstack session metrics: one hook script for Claude Code and Cursor.
+// tjstack session metrics: one hook script for Claude Code, Cursor, and Antigravity.
 // Each hook event updates ~/.config/tjstack/metrics/<session>.json; every turn end rebuilds board.html.
-//   node metrics.js claude|cursor   hook mode, event JSON on stdin
-//   node metrics.js board [--open]  rebuild the board, print its path
+//   node metrics.js claude|cursor|antigravity   hook mode, event JSON on stdin
+//   node metrics.js board [--open]              rebuild the board, print its path
 
 const fs = require('fs')
 const os = require('os')
@@ -153,28 +153,54 @@ function fresh(host, session, now) {
 
 // One hook event in, the session's new state out. Pure apart from reading transcripts.
 function apply(host, e, s, now) {
-  const ev = e.hook_event_name
+  const ev = e.hook_event_name || e.hookEventName
   s = { ...s, updated: now }
-  if (!s.model && e.model) s.model = e.model
-  const root = host === 'cursor' ? (e.workspace_roots || [])[0] : e.cwd
+  const model = e.model || e.modelName
+  if (!s.model && model) s.model = model
+  const root = host === 'cursor'
+    ? (e.workspace_roots || [])[0]
+    : host === 'antigravity'
+      ? (e.cwd || (e.workspacePaths || [])[0])
+      : e.cwd
   if (!s.project && root) s.project = projectOf(root)
 
   if (ev === 'UserPromptSubmit' || ev === 'beforeSubmitPrompt') {
     const text = String(e.prompt || '').trim()
     if (!s.name && text && !text.startsWith('/')) s.name = text.split('\n')[0].slice(0, 80)
     s.turnStart = now
-  } else if (ev === 'PostToolUse' || ev === 'PostToolUseFailure' || ev === 'afterShellExecution' || ev === 'afterFileEdit') {
-    const shell = ev === 'afterShellExecution' || e.tool_name === 'Bash'
-    const command = shell ? String(e.command ?? (e.tool_input || {}).command ?? '') : ''
-    if (shell && TEST_CMD.test(command)) {
-      const r = e.tool_response || {}
-      const out = ev === 'afterShellExecution' ? String(e.output || '') : `${r.stdout || ''}\n${r.stderr || ''}\n${e.error || ''}`
-      s.tests = testResult(out, ev === 'PostToolUseFailure')
+  } else if (ev === 'PreInvocation') {
+    if (e.invocationNum === 0 || (e.invocationNum === undefined && s.turnStart === null)) {
+      const text = String(e.lastUserInput || '').trim()
+      if (!s.name && text && !text.startsWith('/')) s.name = text.split('\n')[0].slice(0, 80)
+      s.turnStart = now
     }
-    const file = ev === 'afterFileEdit' ? e.file_path : !shell && (e.tool_input || {}).file_path
-    if (file) {
-      if (!s.files.includes(file)) s.files = [...s.files, file]
-      if (s.tests.state !== 'none') s.tests = { ...s.tests, state: 'stale' }
+  } else if (ev === 'PostToolUse' || ev === 'PostToolUseFailure' || ev === 'afterShellExecution' || ev === 'afterFileEdit') {
+    if (host === 'antigravity') {
+      const tc = e.toolCall || {}
+      const args = tc.args || {}
+      const shell = tc.name === 'run_command'
+      const command = shell ? String(args.CommandLine || '') : ''
+      if (shell && TEST_CMD.test(command)) {
+        s.tests = testResult(String(e.error || ''), Boolean(e.error))
+      }
+      const file = !shell && (args.TargetFile || args.AbsolutePath || args.file_path)
+      if (file) {
+        if (!s.files.includes(file)) s.files = [...s.files, file]
+        if (s.tests.state !== 'none') s.tests = { ...s.tests, state: 'stale' }
+      }
+    } else {
+      const shell = ev === 'afterShellExecution' || e.tool_name === 'Bash'
+      const command = shell ? String(e.command ?? (e.tool_input || {}).command ?? '') : ''
+      if (shell && TEST_CMD.test(command)) {
+        const r = e.tool_response || {}
+        const out = ev === 'afterShellExecution' ? String(e.output || '') : `${r.stdout || ''}\n${r.stderr || ''}\n${e.error || ''}`
+        s.tests = testResult(out, ev === 'PostToolUseFailure')
+      }
+      const file = ev === 'afterFileEdit' ? e.file_path : !shell && (e.tool_input || {}).file_path
+      if (file) {
+        if (!s.files.includes(file)) s.files = [...s.files, file]
+        if (s.tests.state !== 'none') s.tests = { ...s.tests, state: 'stale' }
+      }
     }
   } else if (ev === 'Stop' || ev === 'stop') {
     s.turns += 1
@@ -203,19 +229,20 @@ const readStdin = () => { try { return fs.readFileSync(0, 'utf8') } catch { retu
 function hook(host) {
   let e = {}
   try { e = JSON.parse(readStdin() || '{}') } catch {}
-  const session = e.session_id || e.conversation_id
+  const session = e.session_id || e.conversation_id || e.conversationId
+  const ev = e.hook_event_name || e.hookEventName
   if (session) {
     const now = Date.now()
     try {
       const s = apply(host, e, load(session) || fresh(host, session, now), now)
       save(s)
-      if (['Stop', 'stop', 'sessionEnd'].includes(e.hook_event_name)) writeBoard(now)
+      if (['Stop', 'stop', 'sessionEnd'].includes(ev)) writeBoard(now)
     } catch (err) {
       process.stderr.write(`tjstack metrics: ${err.message}\n`)
     }
   }
   // Cursor's beforeSubmitPrompt reads a verdict; every other event ignores an empty answer.
-  process.stdout.write(e.hook_event_name === 'beforeSubmitPrompt' ? '{"continue":true}\n' : '{}\n')
+  process.stdout.write(ev === 'beforeSubmitPrompt' ? '{"continue":true}\n' : '{}\n')
 }
 
 function sessions() {
@@ -244,10 +271,10 @@ if (require.main === module) {
       const cmd = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open'
       require('child_process').spawn(cmd, [file], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref()
     }
-  } else if (mode === 'claude' || mode === 'cursor') {
+  } else if (mode === 'claude' || mode === 'cursor' || mode === 'antigravity') {
     hook(mode)
   } else {
-    console.error('usage: metrics.js claude|cursor < event.json   |   metrics.js board [--open]')
+    console.error('usage: metrics.js claude|cursor|antigravity < event.json   |   metrics.js board [--open]')
     process.exit(2)
   }
 }

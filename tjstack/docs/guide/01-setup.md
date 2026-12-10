@@ -15,6 +15,8 @@ Setup takes about ten minutes. You install the plugin, answer three questions in
 
 Working from a clone? Start Claude Code with `claude --plugin-dir ./tjstack`. Remember the namespace: in Claude Code, every command on these pages starts with `tjstack:`.
 
+**Antigravity.** Open this repository directly (`.agents/skills.json` registers all skill categories), or inherit `/path/to/tjstack/.agents/skills.json` from your project's `.agents/skills.json` or `~/.gemini/config/skills.json`. To load the plugin rule and session-metrics hooks as well, register `tjstack/` in `.agents/plugins.json` or `~/.gemini/config/plugins.json`.
+
 Nothing runs just because the plugin is installed. Nearly all tjstack skills carry `disable-model-invocation: true`. They load when you type their command or when a running skill reads them by path, never because a word in your message happened to match.
 
 ## Run `/setup-tjstack`
@@ -31,7 +33,7 @@ The budget is the effort level tjstack passes to the subagents it starts: `low`,
 
 ### 2. A model for each role
 
-tjstack starts subagents for specific jobs, and each job has a named **role line** in the models rule. Setup suggests a value for every line and shows you the whole table. Change only the lines you have an opinion about. In Cursor the suggestions come from `propose.py`, which asks `agent models` what you can use. In Claude Code they come from the values the Agent tool accepts.
+tjstack starts subagents for specific jobs, and each job has a named **role line** in the models rule. Setup suggests a value for every line and shows you the whole table. Change only the lines you have an opinion about. In Cursor the suggestions come from `propose.py`, which asks `agent models` what you can use. In Claude Code they come from the values the Agent tool accepts. In Antigravity they come from the `invoke_subagent` `Model` tiers (`inherit`, `flash_lite`, `flash`, `pro`).
 
 | Kind of role | Role lines | Who runs on it |
 | --- | --- | --- |
@@ -50,13 +52,13 @@ For a role you don't care about, write `inherit-parent` or `auto`. Both tell tjs
 
 ### What setup writes
 
-| Rule | Cursor | Claude Code |
-| --- | --- | --- |
-| Models and budget | `~/.cursor/rules/tjstack-models.mdc` | `~/.claude/rules/tjstack-models.md` |
-| Subagent environment | `~/.cursor/rules/tjstack-environment.mdc` | `~/.claude/rules/tjstack-environment.md` |
-| Harness translation | not needed | `~/.claude/rules/tjstack-harness.md` |
+| Rule | Cursor | Claude Code | Antigravity |
+| --- | --- | --- | --- |
+| Models and budget | `~/.cursor/rules/tjstack-models.mdc` | `~/.claude/rules/tjstack-models.md` | `~/.gemini/config/rules/tjstack-models.md` |
+| Subagent environment | `~/.cursor/rules/tjstack-environment.mdc` | `~/.claude/rules/tjstack-environment.md` | `~/.gemini/config/rules/tjstack-environment.md` |
+| Harness translation | not needed | `~/.claude/rules/tjstack-harness.md` | `~/.gemini/config/rules/tjstack-harness.md` |
 
-The last row matters in Claude Code. The skills are written in Cursor's vocabulary, so they say `Task` where Claude Code has `Agent`, and `~/.cursor/rules/` where Claude Code uses `~/.claude/rules/`. The **harness rule** is the dictionary. Its source is [`harness/claude-code.md`](../../skills/setup/setup-tjstack/harness/claude-code.md). A skill that notices it's missing will send you back to `/setup-tjstack`.
+The last row matters outside Cursor. The skills are written in Cursor's vocabulary, so they say `Task` where Claude Code has `Agent` and Antigravity has `invoke_subagent`, and `~/.cursor/rules/` where Claude Code uses `~/.claude/rules/` and Antigravity uses `~/.gemini/config/rules/`. The **harness rule** is the dictionary. Its sources are [`harness/claude-code.md`](../../skills/setup/setup-tjstack/harness/claude-code.md) and [`harness/antigravity.md`](../../skills/setup/setup-tjstack/harness/antigravity.md). A skill that notices it's missing will send you back to `/setup-tjstack`.
 
 Running setup again is safe. It starts from your current answers, drops role lines it no longer recognizes, and lists what it dropped. To return one role to its default, delete that line and rerun. It also deletes a leftover `~/.cursor/rules/tjstack-pr-remote.mdc` from older setups.
 

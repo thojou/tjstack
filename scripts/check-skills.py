@@ -18,7 +18,7 @@ AGENTS = PLUGIN / "agents"
 TJ_MODE = SKILLS / "mode/tj-mode"
 MANIFESTS = [PLUGIN / ".claude-plugin/plugin.json", PLUGIN / ".cursor-plugin/plugin.json"]
 # Slash commands the hosts ship, and placeholders that stand for any skill name.
-HOST_COMMANDS = {"loop", "name"}
+HOST_COMMANDS = {"loop", "name", "schedule", "goal"}
 
 # A relative path in prose or a link. Placeholders such as ../<name>/ never match.
 RELATIVE = re.compile(r"(?<![\w.-])((?:\.\./)+[\w.-]+(?:/[\w.-]+)*)")
@@ -79,6 +79,24 @@ for manifest in MANIFESTS:
     listed = sorted(Path(p).name for p in json.loads(manifest.read_text()).get("skills", []))
     if listed != categories:
         errors.append(f"{manifest}: skills lists {listed}, directories are {categories}")
+
+agy_skills = PLUGIN.parent / ".agents/skills.json"
+if agy_skills.exists():
+    entries = json.loads(agy_skills.read_text()).get("entries", [])
+    listed = sorted(Path(e["path"]).name for e in entries if "path" in e)
+    if listed != categories:
+        errors.append(f"{agy_skills}: entries lists {listed}, directories are {categories}")
+else:
+    errors.append(f"{agy_skills}: missing Antigravity skills.json")
+
+for agy_json in (PLUGIN / "plugin.json", PLUGIN / "hooks.json"):
+    if not agy_json.exists():
+        errors.append(f"{agy_json}: missing Antigravity config")
+    else:
+        try:
+            json.loads(agy_json.read_text())
+        except json.JSONDecodeError as exc:
+            errors.append(f"{agy_json}: invalid JSON ({exc})")
 
 
 def prose_lines(doc):

@@ -28,6 +28,18 @@ Skills run as `/tjstack:<skill>`, for example `/tjstack:tj-mode`. To load a loca
 
 **Cursor.** In Customize, add this repository as a local folder. Cursor reads `.cursor-plugin/marketplace.json` and the plugin's `.cursor-plugin/plugin.json`, then loads the skills and agents in `tjstack/`.
 
+**Antigravity.** Open this repository directly (`.agents/skills.json` registers all 9 skill categories automatically), or inherit it from your project's `.agents/skills.json` or global `~/.gemini/config/skills.json`:
+
+```json
+{
+  "inherits": [
+    { "path": "/path/to/tjstack/.agents/skills.json" }
+  ]
+}
+```
+
+To enable the Antigravity plugin rule and session-metrics hooks as well, register `tjstack/` via `.agents/plugins.json` or `~/.gemini/config/plugins.json` (`tjstack/plugin.json`, `tjstack/hooks.json`, `tjstack/rules/AGENTS.md`).
+
 ## Set up
 
 Run `/tjstack:setup-tjstack` once after you install. It writes the rules the skills read:

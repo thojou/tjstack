@@ -12,7 +12,7 @@ description: >-
 
 # Setup tjstack
 
-Write two always-applied rules. `~/.cursor/rules/tjstack-models.mdc` sets tjstack's model per role. Skills that spawn a subagent read it through `/spawn-subagent`. `~/.cursor/rules/tjstack-environment.mdc` sets whether subagents run as cloud agents or on this machine. `/spawn-subagent` reads it too. The default is `local`. Opening a PR does not read a home remote rule. Its alias is `origin` by default. The project's configuration (a rule, `AGENTS.md`, or `CLAUDE.md`) or the operator's prompt overrides it. Outside Cursor, first read `harness/<harness>.md` in this skill's directory (`claude-code.md` in Claude Code). Use its rule-path rows for every path below, and write each rule without the frontmatter.
+Write two always-applied rules. `~/.cursor/rules/tjstack-models.mdc` sets tjstack's model per role. Skills that spawn a subagent read it through `/spawn-subagent`. `~/.cursor/rules/tjstack-environment.mdc` sets whether subagents run as cloud agents or on this machine. `/spawn-subagent` reads it too. The default is `local`. Opening a PR does not read a home remote rule. Its alias is `origin` by default. The project's configuration (a rule, `AGENTS.md`, or `CLAUDE.md`) or the operator's prompt overrides it. Outside Cursor, first read `harness/<harness>.md` in this skill's directory (`claude-code.md` in Claude Code, `antigravity.md` in Antigravity). Use its rule-path rows for every path below, and write each rule without the frontmatter.
 
 ## Steps
 
@@ -42,13 +42,13 @@ The label is the effort token. `low` sets `low`, `medium` sets `medium`, `high` 
 python3 propose.py --budget <label>
 ```
 
-Add `--current ~/.cursor/rules/tjstack-models.mdc` when that file exists. Stdout is the working table. `NEEDS_CHOICE` means that role needs a choice. If the command fails, stop. Do not invent a slug, and do not ask the user to paste one. Do not re-pick slugs by hand. In Claude Code, skip `propose.py`. The model list is the values the Agent tool's `model` parameter accepts. Propose one value per role from that list, judged by the role's work, and one or several values for each list role. Keep a current rule value that is still in the list. The budget goes only on the `# budget` line.
+Add `--current ~/.cursor/rules/tjstack-models.mdc` when that file exists. Stdout is the working table. `NEEDS_CHOICE` means that role needs a choice. If the command fails, stop. Do not invent a slug, and do not ask the user to paste one. Do not re-pick slugs by hand. In Claude Code, skip `propose.py`; the model list is the values the Agent tool's `model` parameter accepts. In Antigravity, skip `propose.py`; the model list is `invoke_subagent`'s `Model` tiers (`inherit`, `flash_lite`, `flash`, `pro`). In either harness, propose one value per role from that list, judged by the role's work, and one or several values for each list role. Keep a current rule value that is still in the list. The budget goes only on the `# budget` line.
 
 **(c) Show the roles and confirm.** Show that table. Also list each retired role step 2 dropped. Ask whether to accept as-is or change specific roles. Prefer AskQuestion over free text. Do not paste the model catalog into that question. If the user changes a role, run `agent models` and offer those slugs plus `inherit-parent` and `auto`. The list roles (`arena runners`, `architect runners`, `challenge reviewers`, `track-your-work reviewer`, `arena cross-judge pool`) take one model or several. Ask which models to spread them over, one model only or several. **Model lists** in `spawn-subagent` says how each list runs. `swarm workers` is the default model for every worker unless a race or comparison assigns another model per arm.
 
 ### 4. Validate
 
-Every real slug written must be a slug `agent models` printed. `inherit-parent` and `auto` always pass. In Claude Code, a value the Agent tool's `model` parameter accepts passes. If a chosen real slug is not in that list, stop and ask again.
+Every real slug written must be a slug `agent models` printed. `inherit-parent` and `auto` always pass. In Claude Code, a value the Agent tool's `model` parameter accepts passes. In Antigravity, `inherit`, `flash_lite`, `flash`, and `pro` pass. If a chosen real slug is not in that list, stop and ask again.
 
 ### 5. Write the rule
 
@@ -111,7 +111,7 @@ subagent environment: <cloud|local>
 
 ### 8. Harness rule
 
-Skip this step in Cursor. tjstack skills are written in Cursor terms. In any other harness, copy `harness/<harness>.md` from this skill's directory to that harness's always-applied rule `tjstack-harness`, so every session translates the terms. In Claude Code, copy `harness/claude-code.md` to `~/.claude/rules/tjstack-harness.md`. Overwrite the whole file. Create the directory if it is missing.
+Skip this step in Cursor. tjstack skills are written in Cursor terms. In any other harness, copy `harness/<harness>.md` from this skill's directory to that harness's always-applied rule `tjstack-harness`, so every session translates the terms. In Claude Code, copy `harness/claude-code.md` to `~/.claude/rules/tjstack-harness.md`. In Antigravity, copy `harness/antigravity.md` to `~/.gemini/config/rules/tjstack-harness.md`. Overwrite the whole file. Create the directory if it is missing.
 
 ### 9. Confirm
 

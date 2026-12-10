@@ -84,6 +84,26 @@ test('a claude session: a failing test run, then stop reads the transcript', () 
   assert.strictEqual(s.cost, (1000 * 2 + 1000 * 10) / 1e6)
 })
 
+test('an antigravity session: PreInvocation gates on invocationNum 0, PostToolUse tracks tests and edits, Stop ends turn', () => {
+  const base = { conversationId: 'ag1', modelName: 'gemini-3-pro', cwd: tmp, workspacePaths: [tmp] }
+  let s = fresh('antigravity', 'ag1', 0)
+  s = apply('antigravity', { ...base, hookEventName: 'PreInvocation', invocationNum: 0, lastUserInput: 'Add Antigravity support\ndetails' }, s, 1000)
+  // Follow-up model call in the same turn must not reset turnStart.
+  s = apply('antigravity', { ...base, hookEventName: 'PreInvocation', invocationNum: 1, lastUserInput: 'Add Antigravity support' }, s, 2500)
+  s = apply('antigravity', { ...base, hookEventName: 'PostToolUse', toolCall: { name: 'run_command', args: { CommandLine: 'npm test' } } }, s, 3000)
+  assert.strictEqual(s.tests.state, 'pass')
+  s = apply('antigravity', { ...base, hookEventName: 'PostToolUse', toolCall: { name: 'replace_file_content', args: { TargetFile: '/x/app.js' } } }, s, 3500)
+  assert.strictEqual(s.tests.state, 'stale')
+  s = apply('antigravity', { ...base, hookEventName: 'PostToolUse', toolCall: { name: 'run_command', args: { CommandLine: 'pytest -q' } }, error: 'exit status 1' }, s, 4000)
+  assert.strictEqual(s.tests.state, 'fail')
+  s = apply('antigravity', { ...base, hookEventName: 'Stop', terminationReason: 'NO_TOOL_CALL' }, s, 6000)
+  assert.strictEqual(s.name, 'Add Antigravity support')
+  assert.strictEqual(s.model, 'gemini-3-pro')
+  assert.strictEqual(s.turns, 1)
+  assert.strictEqual(s.agentMs, 5000)
+  assert.deepStrictEqual(s.files, ['/x/app.js'])
+})
+
 test('the board keeps names as data, never markup', () => {
   const html = boardHtml([{ ...fresh('claude', 'x', 0), name: '</script><img src=x onerror=alert(1)>', files: ['/secret/path.js'] }], 0)
   assert.ok(!html.includes('</script><img'))

@@ -1,0 +1,13 @@
+{
+  "entries": [
+    { "path": "tjstack/skills/design" },
+    { "path": "tjstack/skills/mode" },
+    { "path": "tjstack/skills/orchestrate" },
+    { "path": "tjstack/skills/principles" },
+    { "path": "tjstack/skills/review" },
+    { "path": "tjstack/skills/session" },
+    { "path": "tjstack/skills/setup" },
+    { "path": "tjstack/skills/understand" },
+    { "path": "tjstack/skills/writing" }
+  ]
+}
