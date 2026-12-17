@@ -18,7 +18,7 @@ AGENTS = PLUGIN / "agents"
 TJ_MODE = SKILLS / "mode/tj-mode"
 MANIFESTS = [PLUGIN / ".claude-plugin/plugin.json", PLUGIN / ".cursor-plugin/plugin.json"]
 # Slash commands the hosts ship, and placeholders that stand for any skill name.
-HOST_COMMANDS = {"loop", "name", "schedule", "goal"}
+HOST_COMMANDS = {"loop", "name", "schedule", "goal", "reload"}
 
 # A relative path in prose or a link. Placeholders such as ../<name>/ never match.
 RELATIVE = re.compile(r"(?<![\w.-])((?:\.\./)+[\w.-]+(?:/[\w.-]+)*)")
