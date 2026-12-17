@@ -1,10 +1,10 @@
 ---
 name: peer-subagent
 description: >-
-  Runs a subagent brief on a peer harness (Codex CLI, Claude Code, or Cursor
-  CLI) the way Task runs an internal subagent, with model, reasoning effort,
+  Runs a subagent brief on a peer harness (Codex CLI, Claude Code, Cursor
+  CLI, or OpenCode) the way Task runs an internal subagent, with model, reasoning effort,
   read or write mode, and workspace. Use when a brief should go to Codex,
-  Claude, or Cursor, or to a model only that harness offers.
+  Claude, Cursor, or OpenCode, or to a model only that harness offers.
 disable-model-invocation: true
 ---
 
@@ -27,7 +27,7 @@ The final `-` tells the script to read the brief from stdin. A one-line brief ca
 
 | Flag | Task equivalent | Values |
 |---|---|---|
-| `--harness` | which agent runs | `codex`, `claude`, `cursor` |
+| `--harness` | which agent runs | `codex`, `claude`, `cursor`, `opencode` |
 | `--model` | `model` | that harness's slug; omit for its configured default |
 | `--effort` | the effort in an internal slug | `low`, `medium`, `high`, `xhigh`, `max`; omit for the model default |
 | `--mode` | read-only vs editing subagent | `read` (default), `write` |
@@ -38,8 +38,9 @@ Model slugs belong to the harness, not to Task:
 - Codex: `gpt-6-luna`, `gpt-6.1-sol`, `gpt-6-astra`. Effort goes to `model_reasoning_effort`. Luna has no `ultra`.
 - Claude: `opus`, `sonnet`, `fable`, or a full name. Effort goes to `--effort`.
 - Cursor: run `cursor-agent --list-models`. Cursor has no effort flag. Pass the base slug and the script appends the effort, so `--model claude-opus-5-5 --effort high` runs `claude-opus-5-5-high`. Effort without a model, or with `auto`, is rejected.
+- OpenCode: run `opencode models`. A slug is `provider/model`. OpenCode has no effort flag, so the script appends the effort as the model's `#variant`. `--model anthropic/claude-sonnet-5-5 --effort high` runs `anthropic/claude-sonnet-5-5#high`. Effort without a model, or with `auto`, is rejected.
 
-`read` lets the agent read the workspace and blocks edits. `write` lets it edit and run commands under that harness's auto-review (Codex `--approve-for-me`, Claude `--permission-mode auto`, Cursor `--auto-review`). The script never passes a bypass or YOLO flag.
+`read` lets the agent read the workspace and blocks edits. `write` lets it edit and run commands under that harness's auto-review (Codex `--approve-for-me`, Claude `--permission-mode auto`, Cursor `--auto-review`, OpenCode `--auto`). OpenCode runs `read` briefs with `--agent plan`. The script never passes a bypass or YOLO flag.
 
 ## Brief
 

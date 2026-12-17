@@ -46,6 +46,13 @@ has cursor-read "$out" "cursor-agent --print" "--model claude-opus-5-5-high" "--
 out=$(bash "$spawn" --dry-run --harness cursor --mode write ping)
 has cursor-write "$out" "--auto-review"
 
+out=$(bash "$spawn" --dry-run --harness opencode --model anthropic/claude-sonnet-5-5 --effort high ping)
+has opencode-read "$out" "opencode run" "--model anthropic/claude-sonnet-5-5#high" "--agent plan" " ping"
+
+out=$(bash "$spawn" --dry-run --harness opencode --mode write ping)
+has opencode-write "$out" "opencode run" "--auto"
+[[ "$out" != *--agent* && "$out" != *--model* ]] || { printf 'FAIL opencode-write: unexpected flags: %s\n' "$out"; fail=1; }
+
 out=$(printf 'line one\nline two\n' | bash "$spawn" --dry-run --harness cursor -)
 has stdin-prompt "$out" "line one" "line two"
 
@@ -55,6 +62,8 @@ rejects bad-effort --harness codex --effort ultra ping
 rejects bad-mode --harness codex --mode yolo ping
 rejects cursor-effort-no-model --harness cursor --effort high ping
 rejects cursor-effort-auto --harness cursor --model auto --effort high ping
+rejects opencode-effort-no-model --harness opencode --effort high ping
+rejects opencode-effort-auto --harness opencode --model auto --effort high ping
 rejects empty-prompt --harness codex ""
 rejects bad-workspace --harness codex --workspace /nonexistent/dir ping
 
