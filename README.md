@@ -4,7 +4,7 @@
 
 > **Vibe coder looking for the next skill library?! [Read this first.](STATEMENT.md)**
 
-tjstack is a skill library for AI-assisted engineering in Claude Code and Cursor. It gives the agent playbooks for bug fixes, features, refactorings, and investigations, plus the skills those playbooks call: design before code, test-first builds, multi-agent fan-out, adversarial review, plain technical writing, and 29 engineering principles. The goal is less code, verified on the real artifact.
+tjstack is a skill library for AI-assisted engineering in Claude Code, Cursor, Antigravity, and OpenCode. It gives the agent playbooks for bug fixes, features, refactorings, and investigations, plus the skills those playbooks call: design before code, test-first builds, multi-agent fan-out, adversarial review, plain technical writing, and 29 engineering principles. The goal is less code, verified on the real artifact.
 
 This repository is a plugin marketplace. The installable plugin is `tjstack/`.
 
@@ -40,13 +40,25 @@ Skills run as `/tjstack:<skill>`, for example `/tjstack:tj-mode`. To load a loca
 
 To enable the session-metrics hooks as well, register `tjstack/` via `.agents/plugins.json` or `~/.gemini/config/plugins.json` (`tjstack/plugin.json`, `tjstack/hooks.json`).
 
+**OpenCode.** OpenCode V2 loads tjstack as a server plugin. Clone this repository and add the plugin directory to `plugins` in your global `~/.config/opencode/opencode.json` or in a project's `opencode.json`:
+
+```jsonc
+{
+  "plugins": ["/path/to/tjstack/tjstack"]
+}
+```
+
+One entry registers all 9 skill categories and both agents. It also adds the agent `tj`, injects the harness table into every session, and records session metrics. Skills have no namespace in OpenCode, so you load one with `@<skill>`, for example `@tj-mode`. To load only the skills, list `"skills": ["/path/to/tjstack/tjstack/skills"]` instead.
+
+To work in tj-mode, select the agent `tj`, or set `"default_agent": "tj"`. While `tj` is selected, every request runs with the tj-mode skill. With another agent, mention `@tj-mode` once at the start of a task.
+
 ## Set up
 
 Run `/tjstack:setup-tjstack` once after you install. It writes the rules the skills read:
 
 - `tjstack-models` picks a model for each subagent role, at a reasoning budget you choose.
 - `tjstack-environment` says whether subagents run local or in the cloud. The default is `local`.
-- `tjstack-harness`, outside Cursor only, translates the Cursor terms in the skills to the host's tools and paths.
+- `tjstack-harness`, outside Cursor only, translates the Cursor terms in the skills to the host's tools and paths. The OpenCode plugin injects it itself.
 
 Pull requests go to the git remote `origin` by default. The project's configuration (a rule, `AGENTS.md`, or `CLAUDE.md`) can name another remote, and a remote you name in the prompt wins over both. The remote's host picks `gh` or `glab`.
 
@@ -77,7 +89,7 @@ Plan work and spread it across agents.
 - [swarm](tjstack/skills/orchestrate/swarm/SKILL.md) fans out parallel workers and returns one report.
 - [arena](tjstack/skills/orchestrate/arena/SKILL.md) runs competing attempts, picks a base, and grafts the best parts of the others into it.
 - [figure-it-out](tjstack/skills/orchestrate/figure-it-out/SKILL.md) designs an auditable playbook when no bundled one fits.
-- [peer-subagent](tjstack/skills/orchestrate/peer-subagent/SKILL.md) runs a brief on Codex CLI, Claude Code, or Cursor CLI.
+- [peer-subagent](tjstack/skills/orchestrate/peer-subagent/SKILL.md) runs a brief on Codex CLI, Claude Code, Cursor CLI, or OpenCode.
 
 ### session
 
@@ -181,31 +193,33 @@ Set up and extend tjstack.
 
 ## Session metrics
 
-tjstack tracks each agent session through hooks in both hosts. One script, `tjstack/hooks/metrics.js`, handles both hosts and needs Node.js on `PATH`. It writes one JSON file per session to `~/.config/tjstack/metrics/` (or `$XDG_CONFIG_HOME/tjstack/metrics/`). After every turn, it rebuilds `board.html` in the same folder. Open that file in a browser to compare sessions across projects and hosts. No data leaves your machine.
+tjstack tracks each agent session through hooks in each host. One script, `tjstack/hooks/metrics.js`, handles all of them and needs Node.js on `PATH`. It writes one JSON file per session to `~/.config/tjstack/metrics/` (or `$XDG_CONFIG_HOME/tjstack/metrics/`). After every turn, it rebuilds `board.html` in the same folder. Open that file in a browser to compare sessions across projects and hosts. No data leaves your machine.
 
-| Metric | Claude Code | Cursor |
-| --- | --- | --- |
-| Agent time and turns | yes | yes |
-| Tests (pass, fail, stale after an edit) | yes | yes, read from the output, because Cursor reports no exit code |
-| Tokens and cost | yes, from the transcript at list prices | no, Cursor hooks do not report usage |
-| Model and task name | yes | yes |
+| Metric | Claude Code | Cursor | OpenCode |
+| --- | --- | --- | --- |
+| Agent time and turns | yes | yes | yes |
+| Tests (pass, fail, stale after an edit) | yes | yes, read from the output, because Cursor reports no exit code | yes, from the shell tool's output and status |
+| Tokens and cost | yes, from the transcript at list prices | no, Cursor hooks do not report usage | yes, as OpenCode reports them for the session |
+| Model and task name | yes | yes | yes |
 
 **Claude Code** also shows a band above the prompt. The band holds this session's cost, agent time and tests, plus the buttons tj-mode, Retro (`/tjstack:retro`), Board and Details. While tj-mode is on (`●`), every typed request runs with the `/tjstack:tj-mode` skill; slash commands run as typed. The choice is kept across sessions. Press ctrl+x, then Tab, to move the focus into the band from the keyboard. The band is a Claude Code hooks module (`tjstack/hooks/band/register.tsx`). Claude Code hooks modules are in early access.
 
 **Cursor** gets the same hooks through `tjstack/hooks/cursor-hooks.json`, but no band, because Cursor has no UI extension point for it. The Cursor CLI in print mode (`agent -p`) sends no `beforeSubmitPrompt` or `stop` event. There, the `sessionEnd` hook takes the task name and the turn count from the transcript, and the agent time from the session's duration.
 
+**OpenCode** records through the plugin, not a hook file. `tjstack/server.ts` calls `metrics.js` in-process on each prompt, on each shell, edit, and write call, and when a session goes idle. A subagent's tool calls count toward its parent session. There is no band.
+
 To rebuild the board by hand and open it, run `node tjstack/hooks/metrics.js board --open`. To run the tests, run `node --test tjstack/hooks/metrics.test.js`.
 
 ## Requirements
 
-- Claude Code or Cursor.
+- Claude Code, Cursor, Antigravity, or OpenCode V2.
 - `git`. Pull request playbooks also need `gh` for GitHub or `glab` for GitLab.
 - `python3` for `setup-tjstack` in Cursor and for `md-to-pdf`. `md-to-pdf` also needs the `markdown` and `beautifulsoup4` packages and Chrome or Chromium.
 - `node` for the session-metrics hooks and for the plan check in the Multi-phase plan playbook.
 
 ## Contribute
 
-To add a skill, follow the [create-skill](tjstack/skills/setup/create-skill/SKILL.md) skill. A new category also goes into `skills` in both `plugin.json` files, because neither host scans `skills/` more than one level deep. To add a principle, follow the [create-principle](tjstack/skills/setup/create-principle/SKILL.md) skill. Add every new skill to the list above, to the [skill reference](tjstack/docs/reference/skills.md), and to the guide page for its stage. If it changes which skill fits a question, update the routing tables in the `tj-help` skill too. Link skills by relative path, such as `../../skills/design/architect/SKILL.md`, so the link check covers them.
+To add a skill, follow the [create-skill](tjstack/skills/setup/create-skill/SKILL.md) skill. A new category also goes into `skills` in both `plugin.json` files, because neither host scans `skills/` more than one level deep. The OpenCode plugin, `tjstack/server.ts`, reads every `skills/*/*/SKILL.md` and `agents/*.md` itself, so a new skill or agent needs no change there. To type-check it, install `@opencode/plugin` and run `tsc` on the file. To add a principle, follow the [create-principle](tjstack/skills/setup/create-principle/SKILL.md) skill. Add every new skill to the list above, to the [skill reference](tjstack/docs/reference/skills.md), and to the guide page for its stage. If it changes which skill fits a question, update the routing tables in the `tj-help` skill too. Link skills by relative path, such as `../../skills/design/architect/SKILL.md`, so the link check covers them.
 
 Run the checks before you open a pull request. CI runs the same commands.
 
@@ -217,7 +231,7 @@ python3 tjstack/skills/setup/setup-tjstack/propose.py --self-check
 node --test tjstack/hooks/metrics.test.js
 ```
 
-`check-skills.py` checks that skill names are unique, that both manifests list every category, that descriptions parse, that every link resolves, that every skill a file cites exists in this plugin, and that this README and the tj-mode Principles index list every skill. It also checks every link in the plugin README and in `tjstack/docs/`, including links to headings.
+`check-skills.py` checks that skill names are unique, that both manifests list every category, that descriptions parse, that the OpenCode harness table and plugin entry exist and resolve their files, that every link resolves, that every skill a file cites exists in this plugin, and that this README and the tj-mode Principles index list every skill. It also checks every link in the plugin README and in `tjstack/docs/`, including links to headings.
 
 ## Credits
 

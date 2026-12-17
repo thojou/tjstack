@@ -39,12 +39,13 @@ Work out the topic from the message and the chat so far. Only when it stays uncl
 
 Some local facts change the answer. Look for them, and bring one up only if it matters for this question:
 
-- The models rule (`tjstack-models` in `~/.cursor/rules/`, or `~/.claude/rules/` in Claude Code) is missing: `/setup-tjstack` never ran.
+- The models rule (`tjstack-models` in `~/.cursor/rules/`, or `~/.claude/rules/` in Claude Code, `~/.config/opencode/tjstack/rules/` in OpenCode) is missing: `/setup-tjstack` never ran.
 - In Claude Code, `~/.claude/rules/tjstack-harness.md` is missing: skills can't translate their Cursor terms. Point at `/setup-tjstack`.
+- In OpenCode, the system prompt has no `tjstack harness: OpenCode` table, or the agent `tj` does not exist: the plugin is not loaded. Point at the install step in the README.
 - The source-playbooks rule is missing: `/why` refuses, and `/catch-up` has no sources for its shared-record sweep. Point at `/setup-source`.
 - The project has no `verify-*` skill: agents can't run the app. Point at `/create-verification-skill` when the question is about proof.
 
-In Claude Code, write commands with the `tjstack:` prefix.
+In Claude Code, write commands with the `tjstack:` prefix. In OpenCode, write `@<skill>`, because there is no namespace.
 
 ## Choosing a skill
 

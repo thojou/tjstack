@@ -2,7 +2,7 @@
 
 Write less, but higher-quality code.
 
-An agent will happily write a thousand lines before lunch. The hard part is knowing which of them are right. tjstack is a plugin for Cursor and Claude Code that gives the agent an engineer's routine: read the code before editing it, settle the shape before filling it in, check the result on the running app, and leave a record a reviewer can follow.
+An agent will happily write a thousand lines before lunch. The hard part is knowing which of them are right. tjstack is a plugin for Cursor, Claude Code, Antigravity, and OpenCode that gives the agent an engineer's routine: read the code before editing it, settle the shape before filling it in, check the result on the running app, and leave a record a reviewer can follow.
 
 What that buys you:
 
@@ -26,9 +26,19 @@ Parts of tjstack are adapted from [pstack](https://github.com/cursor/plugins/tre
 
 Commands are namespaced in Claude Code, so `/tj-mode` becomes `/tjstack:tj-mode`. From a local clone, use `claude --plugin-dir ./tjstack`.
 
+**OpenCode (V2).** Add the plugin directory to `plugins` in `~/.config/opencode/opencode.json` or a project's `opencode.json`:
+
+```jsonc
+{
+  "plugins": ["/path/to/tjstack/tjstack"]
+}
+```
+
+The plugin registers every skill and both agents, adds the agent `tj`, and injects the harness rule. OpenCode has no namespace, so a skill loads as `@tj-mode`, `@how`, and so on. To load only the skills, use `"skills": ["/path/to/tjstack/tjstack/skills"]`.
+
 ## Get started
 
-1. Run [`/setup-tjstack`](./skills/setup/setup-tjstack/SKILL.md). It asks for a reasoning budget, a model per role, and whether subagents run locally or in the cloud. Pull requests go to `origin` unless the project's configuration or your prompt names another remote. In Claude Code it also installs the rule that maps the skills' Cursor vocabulary to Claude Code. Open a new chat afterward.
+1. Run [`/setup-tjstack`](./skills/setup/setup-tjstack/SKILL.md). It asks for a reasoning budget, a model per role, and whether subagents run locally or in the cloud. Pull requests go to `origin` unless the project's configuration or your prompt names another remote. In Claude Code it also installs the rule that maps the skills' Cursor vocabulary to Claude Code. In OpenCode the plugin supplies that rule, and setup adds `~/.config/opencode/tjstack/rules/*.md` to `instructions` so the other rules load. Open a new chat afterward, or run `/reload` in OpenCode.
 2. Prefix any task that deserves care with [`/tj-mode`](./skills/mode/tj-mode/SKILL.md).
 
 Two more steps pay off in the first week. [`/setup-source`](./skills/setup/setup-source/SKILL.md) lets `/why` search your tracker, docs, and chat as well as git. [`/create-verification-skill`](./skills/review/create-verification-skill/SKILL.md) teaches agents to run your app, so they can check their own work.
@@ -55,7 +65,7 @@ What follows:
 
 Some actions always wait for your confirmation: merging, deploying, deleting data, and force-pushing a shared branch. Before any push, the agent prints a Destination block naming the remote, host, and project.
 
-To keep the mode active, Cursor users pick `/tj-mode` from the `/` menu with Option+Enter (Mac) or Alt+Enter (Windows), which makes it a Custom Mode. In Claude Code, switch on the tj-mode toggle in the [session band](#session-metrics). While it is on, every request you type runs with `/tjstack:tj-mode`. Without the band, put `/tjstack:tj-mode` in front of each new task. For long runs, combine it with your harness's `/loop`.
+To keep the mode active, Cursor users pick `/tj-mode` from the `/` menu with Option+Enter (Mac) or Alt+Enter (Windows), which makes it a Custom Mode. In Claude Code, switch on the tj-mode toggle in the [session band](#session-metrics). While it is on, every request you type runs with `/tjstack:tj-mode`. Without the band, put `/tjstack:tj-mode` in front of each new task. In OpenCode, select the agent `tj`, or set `"default_agent": "tj"`. While it is selected, the plugin adds tj-mode to every request. With any other agent, put `@tj-mode` in front of the task. For long runs, combine it with your harness's `/loop`.
 
 <details>
 <summary>The thirteen playbooks</summary>
@@ -111,7 +121,7 @@ Most skills run inside tj-mode's playbooks without you naming them. Call one dir
 | [`/arena`](./skills/orchestrate/arena/SKILL.md) | One artifact matters. Several runners attempt it, a judge scores them, the best parts get combined. |
 | [`/swarm`](./skills/orchestrate/swarm/SKILL.md) | The same check over many items, or a race between workers, summed up in one report. |
 | [`/figure-it-out`](./skills/orchestrate/figure-it-out/SKILL.md) | No playbook fits, or the work is large and you'll review it later. Designs an auditable playbook first. |
-| [`/peer-subagent`](./skills/orchestrate/peer-subagent/SKILL.md) | A brief should run on the Codex CLI, Claude Code, or the Cursor CLI. |
+| [`/peer-subagent`](./skills/orchestrate/peer-subagent/SKILL.md) | A brief should run on the Codex CLI, Claude Code, the Cursor CLI, or OpenCode. |
 | [`/challenge`](./skills/review/challenge/SKILL.md) | A diff should face reviewers from several model families. Findings come back sorted by what to act on. |
 | [`/blast-radius`](./skills/review/blast-radius/SKILL.md) | You have a small diff and want to know what else it could break, with the one safety fact proven by running code. |
 | [`/clean-comments`](./skills/review/clean-comments/SKILL.md) | Before review. A reviewer that didn't write the comments removes those the code could express. |
@@ -183,7 +193,7 @@ The chat where you type `/tj-mode` is the lead. It runs the playbook, keeps the 
 
 Those subagents run as [`tj-agent`](./agents/tj-agent.md), a wrapper whose first action is to read `tj-mode` and its principles index in full. A generic subagent skips that reading and stops following the rules. `tj-agent` is for the steps inside a playbook, never for running the playbook itself.
 
-[Comment Cleaner](./agents/comment-cleaner.md) is a read-only reviewer that removes comments the code could express. Reach it through [`/clean-comments`](./skills/review/clean-comments/SKILL.md). In Claude Code the two agents are `tjstack:tj-agent` and `tjstack:comment-cleaner`.
+[Comment Cleaner](./agents/comment-cleaner.md) is a read-only reviewer that removes comments the code could express. Reach it through [`/clean-comments`](./skills/review/clean-comments/SKILL.md). In Claude Code the two agents are `tjstack:tj-agent` and `tjstack:comment-cleaner`. In OpenCode they are `tj-agent` and `comment-cleaner`, and `tj-agent` cannot launch subagents.
 
 ## Principles
 
@@ -228,14 +238,14 @@ Each of the 29 principles is a small skill with one rule. tj-mode keeps an index
 
 ## Session metrics
 
-tjstack records each agent session through hooks, in Claude Code and in Cursor. The hooks need Node.js on your `PATH`. They write one JSON file per session to `~/.config/tjstack/metrics/` and rebuild `board.html` there after every turn. Open the board in a browser to compare sessions across projects. No data leaves your machine.
+tjstack records each agent session through hooks in Claude Code and Cursor, and through its plugin in OpenCode. The hooks need Node.js on your `PATH`. They write one JSON file per session to `~/.config/tjstack/metrics/` and rebuild `board.html` there after every turn. Open the board in a browser to compare sessions across projects. No data leaves your machine.
 
-In Claude Code, a band above the prompt shows the session's cost, agent time, and test results, with buttons for the tj-mode toggle, Retro, Board, and Details. The band uses Claude Code hooks modules, which are in early access. Cursor records the same metrics, but has no band. The [repository README](../README.md#session-metrics) lists which metric each host reports.
+In Claude Code, a band above the prompt shows the session's cost, agent time, and test results, with buttons for the tj-mode toggle, Retro, Board, and Details. The band uses Claude Code hooks modules, which are in early access. Cursor and OpenCode record the same metrics, but have no band. The [repository README](../README.md#session-metrics) lists which metric each host reports.
 
 ## What stays with you
 
 - **Landing.** No playbook merges. Babysit ends at merge-ready, Autopilot-stack ends with a verified stack, and you decide when to land.
-- **`/loop`.** It comes with Cursor and Claude Code. tjstack uses it for long runs.
+- **`/loop`.** It comes with Cursor and Claude Code. tjstack uses it for long runs. OpenCode has no `/loop`, so the skills use its `automation` tools instead.
 - **Review bots.** If Bugbot or another bot comments on your PRs, Babysit checks each claim against the code before it acts.
 
 ## Make it yours
