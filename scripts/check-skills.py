@@ -98,6 +98,33 @@ for agy_json in (PLUGIN / "plugin.json", PLUGIN / "hooks.json"):
         except json.JSONDecodeError as exc:
             errors.append(f"{agy_json}: invalid JSON ({exc})")
 
+opencode_harness = SKILLS / "setup/setup-tjstack/harness/opencode.md"
+if not opencode_harness.exists():
+    errors.append(f"{opencode_harness}: missing OpenCode harness table")
+elif "| Cursor | OpenCode |" not in opencode_harness.read_text():
+    errors.append(f"{opencode_harness}: no Cursor to OpenCode translation table")
+
+opencode_plugin = PLUGIN / "server.ts"
+if not opencode_plugin.exists():
+    errors.append(f"{opencode_plugin}: missing OpenCode plugin entry")
+else:
+    source = opencode_plugin.read_text()
+    bases = {"root": PLUGIN, "skillsDir": SKILLS, "agentsDir": AGENTS}
+    for base, target in re.findall(r'join\((root|skillsDir|agentsDir), "([^"]+)"\)', source):
+        if not (bases[base] / target).exists():
+            errors.append(f"{opencode_plugin.name}: {target} does not resolve")
+    for target in re.findall(r'\("(\./[\w./-]+)"\)', source):
+        if not (PLUGIN / target).exists():
+            errors.append(f"{opencode_plugin.name}: {target} does not resolve")
+    # The plugin registers agents by reading the directory, so one agent file cannot be left out.
+    if "readdirSync(agentsDir)" not in source or '.endsWith(".md")' not in source:
+        errors.append(f"{opencode_plugin.name}: does not register every agents/*.md")
+    if re.search(r'^import (?!type\b)[^\n]*"@opencode/plugin"', source, re.M):
+        errors.append(f"{opencode_plugin.name}: imports @opencode/plugin at runtime, use import type")
+    reminder = re.search(r"^reminder:", frontmatter(TJ_MODE / "SKILL.md"), re.M)
+    if not reminder:
+        errors.append(f"{TJ_MODE.name}: no reminder in frontmatter, the OpenCode plugin injects it")
+
 
 def prose_lines(doc):
     """Yield (line number, line) outside fenced code blocks."""
