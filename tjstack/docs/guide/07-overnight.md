@@ -103,7 +103,7 @@ Claude Code limits nesting: a subagent can't start its own subagents. The chat r
 
 ## Hand a brief to another harness with `/peer-subagent`
 
-Sometimes another tool has the model you want for one job. [`/peer-subagent`](../../skills/orchestrate/peer-subagent/SKILL.md) sends a standalone brief to the Codex CLI, Claude Code, or the Cursor CLI, much like an internal subagent:
+Sometimes another tool has the model you want for one job. [`/peer-subagent`](../../skills/orchestrate/peer-subagent/SKILL.md) sends a standalone brief to the Codex CLI, Claude Code, the Cursor CLI, or OpenCode, much like an internal subagent:
 
 ```text
 /peer-subagent have codex review the TaxEngine diff in read mode and return its findings.

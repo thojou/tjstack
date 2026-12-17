@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// tjstack session metrics: one hook script for Claude Code, Cursor, and Antigravity.
+// tjstack session metrics: one hook script for Claude Code, Cursor, Antigravity, and OpenCode.
 // Each hook event updates ~/.config/tjstack/metrics/<session>.json; every turn end rebuilds board.html.
 //   node metrics.js claude|cursor|antigravity   hook mode, event JSON on stdin
+//   record('opencode', session, event)          in-process, called by the OpenCode plugin (server.ts)
 //   node metrics.js board [--open]              rebuild the board, print its path
 
 const fs = require('fs')
@@ -188,6 +189,14 @@ function apply(host, e, s, now) {
         if (!s.files.includes(file)) s.files = [...s.files, file]
         if (s.tests.state !== 'none') s.tests = { ...s.tests, state: 'stale' }
       }
+    } else if (host === 'opencode') {
+      const input = e.tool_input || {}
+      if (e.tool_name === 'shell') {
+        if (TEST_CMD.test(String(input.command || ''))) s.tests = testResult(String(e.tool_output || ''), Boolean(e.error))
+      } else if (input.path) {
+        if (!s.files.includes(input.path)) s.files = [...s.files, input.path]
+        if (s.tests.state !== 'none') s.tests = { ...s.tests, state: 'stale' }
+      }
     } else {
       const shell = ev === 'afterShellExecution' || e.tool_name === 'Bash'
       const command = shell ? String(e.command ?? (e.tool_input || {}).command ?? '') : ''
@@ -213,6 +222,13 @@ function apply(host, e, s, now) {
       s.tokens = u.tokens
       if (u.model) s.model = u.model
     }
+    if (host === 'opencode' && e.tokens && typeof e.cost === 'number') {
+      // OpenCode reports the session's running cost and tokens itself, so nothing is priced here.
+      const t = e.tokens
+      s.lastTurnCost = s.cost !== null ? e.cost - s.cost : e.cost
+      s.cost = e.cost
+      s.tokens = { input: t.input || 0, output: (t.output || 0) + (t.reasoning || 0), cacheRead: (t.cache || {}).read || 0, cacheWrite: (t.cache || {}).write || 0 }
+    }
   } else if (ev === 'sessionEnd') {
     // The Cursor CLI (-p) sends no beforeSubmitPrompt or stop, only sessionStart and sessionEnd.
     const t = e.transcript_path ? cursorTranscript(e.transcript_path) : { name: '', turns: 0 }
@@ -226,17 +242,19 @@ function apply(host, e, s, now) {
 
 const readStdin = () => { try { return fs.readFileSync(0, 'utf8') } catch { return '' } }
 
+function record(host, session, e, now = Date.now()) {
+  save(apply(host, e, load(session) || fresh(host, session, now), now))
+  if (['Stop', 'stop', 'sessionEnd'].includes(e.hook_event_name || e.hookEventName)) writeBoard(now)
+}
+
 function hook(host) {
   let e = {}
   try { e = JSON.parse(readStdin() || '{}') } catch {}
   const session = e.session_id || e.conversation_id || e.conversationId
   const ev = e.hook_event_name || e.hookEventName
   if (session) {
-    const now = Date.now()
     try {
-      const s = apply(host, e, load(session) || fresh(host, session, now), now)
-      save(s)
-      if (['Stop', 'stop', 'sessionEnd'].includes(ev)) writeBoard(now)
+      record(host, session, e)
     } catch (err) {
       process.stderr.write(`tjstack metrics: ${err.message}\n`)
     }
@@ -260,7 +278,7 @@ function writeBoard(now = Date.now()) {
   return file
 }
 
-module.exports = { apply, fresh, claudeUsage, cursorTranscript, replyCost, testResult, projectOf, TEST_CMD }
+module.exports = { apply, fresh, record, claudeUsage, cursorTranscript, replyCost, testResult, projectOf, TEST_CMD }
 
 if (require.main === module) {
   const [mode, flag] = process.argv.slice(2)

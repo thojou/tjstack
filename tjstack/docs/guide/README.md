@@ -32,7 +32,7 @@ Three reference pages hold the facts the guide only touches:
 
 ## Command names in Cursor and Claude Code
 
-Commands appear here in their Cursor form, such as `/tj-mode`. Claude Code namespaces plugin commands, so type `/tjstack:tj-mode`, `/tjstack:how`, and so on. Where a harness behaves differently, the page calls it out.
+Commands appear here in their Cursor form, such as `/tj-mode`. Claude Code namespaces plugin commands, so type `/tjstack:tj-mode`, `/tjstack:how`, and so on. OpenCode has no namespace, so type `@tj-mode`, `@how`, and so on. Where a harness behaves differently, the page calls it out.
 
 ## Find your starting point
 

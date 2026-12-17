@@ -27,7 +27,7 @@ Each entry names a symptom, its cause, and the fix. Find your symptom in the tab
 
 **Cause.** The models rule is missing, or, outside Cursor, the harness rule is missing. Skills that spawn subagents read the models rule through `spawn-subagent`. In Claude Code, every skill also relies on the harness rule to translate Cursor terms such as `Task` and `~/.cursor/rules/`.
 
-**Fix.** Run `/setup-tjstack` (`/tjstack:setup-tjstack` in Claude Code). Check that the files listed in [What setup writes](./01-setup.md#what-setup-writes) exist. In Claude Code, `~/.claude/rules/tjstack-harness.md` must be there.
+**Fix.** Run `/setup-tjstack` (`/tjstack:setup-tjstack` in Claude Code). Check that the files listed in [What setup writes](./01-setup.md#what-setup-writes) exist. In Claude Code, `~/.claude/rules/tjstack-harness.md` must be there. In OpenCode the plugin supplies the harness rule, so check that `plugins` in `opencode.json(c)` names the plugin directory, then run `/reload`. The models and environment rules load only when `instructions` lists `~/.config/opencode/tjstack/rules/*.md`.
 
 ## Changed models still run the old ones
 
@@ -51,11 +51,11 @@ Each entry names a symptom, its cause, and the fix. Find your symptom in the tab
 
 **Cause.** Started with plain Enter in Cursor, the skill belongs to that single message, and later turns lose track of it. In a long chat, the mode can also treat a new question as the next step of the last playbook.
 
-**Fix.** In Cursor, start `/tj-mode` as a Custom Mode with Option+Enter or Alt+Enter. In Claude Code, switch on the tj-mode toggle in the band, or start each new task with `/tjstack:tj-mode`. Mid-chat, say "new task" to make it match a playbook again.
+**Fix.** In Cursor, start `/tj-mode` as a Custom Mode with Option+Enter or Alt+Enter. In Claude Code, switch on the tj-mode toggle in the band, or start each new task with `/tjstack:tj-mode`. In OpenCode, select the agent `tj`, or start each new task with `@tj-mode`. Mid-chat, say "new task" to make it match a playbook again.
 
 ## The band or the board is missing
 
-**Cause.** The metrics hooks run `node`, so they need Node.js on your `PATH`. The band in Claude Code is a hooks module, and hooks modules are in early access, so your Claude Code may not load it yet. Cursor never shows a band.
+**Cause.** The metrics hooks run `node`, so they need Node.js on your `PATH`. The band in Claude Code is a hooks module, and hooks modules are in early access, so your Claude Code may not load it yet. Cursor and OpenCode never show a band. In OpenCode the plugin writes the metrics, so the board stays empty when the plugin is not loaded.
 
 **Fix.** Check that `node --version` works in the shell your harness starts. To rebuild the board by hand and open it, run `node <plugin>/hooks/metrics.js board --open`, where `<plugin>` is the installed `tjstack/` directory. Without the band, start tasks with `/tjstack:tj-mode`.
 

@@ -4,7 +4,7 @@ set -euo pipefail
 
 usage() {
 	cat >&2 <<'EOF'
-usage: spawn.sh --harness <codex|claude|cursor> [--model <slug>]
+usage: spawn.sh --harness <codex|claude|cursor|opencode> [--model <slug>]
                 [--effort <low|medium|high|xhigh|max>] [--mode <read|write>]
                 [--workspace <dir>] [--dry-run] (<prompt> | -)
 EOF
@@ -99,6 +99,21 @@ case "$harness" in
 		fi
 		stdin_prompt=0
 		;;
+	opencode)
+		# OpenCode has no effort flag; effort is the model's #variant suffix.
+		if [[ -n "$effort" ]]; then
+			[[ -n "$model" && "$model" != auto ]] || die "opencode needs --model <provider/model> with --effort"
+			model="$model#$effort"
+		fi
+		cmd=(opencode run)
+		[[ -z "$model" ]] || cmd+=(--model "$model")
+		if [[ "$mode" == read ]]; then
+			cmd+=(--agent plan)
+		else
+			cmd+=(--auto)
+		fi
+		stdin_prompt=0
+		;;
 	"") usage; exit 2 ;;
 	*) die "Unknown harness: $harness" ;;
 esac
@@ -129,6 +144,9 @@ case "$harness" in
 		;;
 	cursor)
 		"${cmd[@]}" "$prompt" </dev/null >"$run/reply.md" 2>"$run/log"
+		;;
+	opencode)
+		(cd -- "$workspace" && "${cmd[@]}" "$prompt" </dev/null >"$run/reply.md" 2>"$run/log")
 		;;
 esac
 code=$?

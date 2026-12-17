@@ -6,14 +6,16 @@ tjstack keeps its configuration in rules, its design records under `docs/`, and 
 
 `/setup-tjstack` and `/setup-source` write these. They live in your home directory and apply to every project. They load when a chat starts, so start a new chat after you change one.
 
-| Rule | Cursor | Claude Code | Written by | Read by |
-| --- | --- | --- | --- | --- |
-| Models per role and the budget | `~/.cursor/rules/tjstack-models.mdc` | `~/.claude/rules/tjstack-models.md` | `/setup-tjstack` | `spawn-subagent`, so every skill that spawns |
-| Subagent environment | `~/.cursor/rules/tjstack-environment.mdc` | `~/.claude/rules/tjstack-environment.md` | `/setup-tjstack` | `spawn-subagent` |
-| Harness translation | none | `~/.claude/rules/tjstack-harness.md` | `/setup-tjstack` | Every skill outside Cursor |
-| Evidence sources for `/why` | `~/.cursor/rules/source-playbooks.mdc` | `~/.claude/tjstack/source-playbooks.md` | `/setup-source` | `/why`, `/catch-up` |
+| Rule | Cursor | Claude Code | OpenCode | Written by | Read by |
+| --- | --- | --- | --- | --- | --- |
+| Models per role and the budget | `~/.cursor/rules/tjstack-models.mdc` | `~/.claude/rules/tjstack-models.md` | `~/.config/opencode/tjstack/rules/tjstack-models.md` | `/setup-tjstack` | `spawn-subagent`, so every skill that spawns |
+| Subagent environment | `~/.cursor/rules/tjstack-environment.mdc` | `~/.claude/rules/tjstack-environment.md` | `~/.config/opencode/tjstack/rules/tjstack-environment.md` | `/setup-tjstack` | `spawn-subagent` |
+| Harness translation | none | `~/.claude/rules/tjstack-harness.md` | injected by the plugin, or `~/.config/opencode/tjstack/rules/tjstack-harness.md` without it | `/setup-tjstack` | Every skill outside Cursor |
+| Evidence sources for `/why` | `~/.cursor/rules/source-playbooks.mdc` | `~/.claude/tjstack/source-playbooks.md` | `~/.config/opencode/tjstack/source-playbooks.md` | `/setup-source` | `/why`, `/catch-up` |
 
-The source-playbooks rule is not always applied. In Claude Code it lives outside `~/.claude/rules/` on purpose, because every file there loads in every session.
+The source-playbooks rule is not always applied. In Claude Code it lives outside `~/.claude/rules/` on purpose, because every file there loads in every session. In OpenCode it lives beside `rules/` for the same reason, because the `instructions` glob loads everything in `rules/`.
+
+OpenCode also reads two entries in the global `~/.config/opencode/opencode.json(c)`. The path of the plugin directory (`tjstack/` in a clone) sits in `plugins`, and `~/.config/opencode/tjstack/rules/*.md` sits in `instructions`. `/setup-tjstack` writes only the second.
 
 A missing models rule makes skills ask you to run `/setup-tjstack`. A missing environment rule means `local`. `/setup-tjstack` deletes a leftover home PR-remote rule. Opening a PR does not read it.
 
@@ -21,20 +23,20 @@ A missing models rule makes skills ask you to run `/setup-tjstack`. A missing en
 
 Commit these. They apply to this repository only.
 
-| Rule | Cursor | Claude Code | Written by | Read by |
-| --- | --- | --- | --- | --- |
-| PR remote alias | `.cursor/rules/tjstack-pr-remote.mdc` | `.claude/rules/tjstack-pr-remote.md` | the repo | Opening a PR, Babysit, Autopilot-stack |
+| Rule | Cursor | Claude Code | OpenCode | Written by | Read by |
+| --- | --- | --- | --- | --- | --- |
+| PR remote alias | `.cursor/rules/tjstack-pr-remote.mdc` | `.claude/rules/tjstack-pr-remote.md` | a line in `AGENTS.md` | the repo | Opening a PR, Babysit, Autopilot-stack |
 
 The line is `pr remote: <alias>`, one git remote name. `AGENTS.md` or `CLAUDE.md` can name the remote instead. A remote named in the prompt wins over all of them, and with none of them, the remote is `origin`. The host of that remote's push URL picks `gh` or `glab`.
 
 ## Personal and project skills
 
-| What | Cursor | Claude Code | Written by |
-| --- | --- | --- | --- |
-| Your mode skill | `.cursor/skills/<name>-mode/` or `~/.cursor/skills/<name>-mode/` | `.claude/skills/...` or `~/.claude/skills/...` | `/customize-my-mode` |
-| Source playbooks | `~/.cursor/skills/source-<mcp>/` | `~/.claude/skills/source-<mcp>/` | `/create-source-playbook` |
-| Verification skill | `.cursor/skills/verify-<app>/` | `.claude/skills/verify-<app>/` | `/create-verification-skill` |
-| Any skill you author | `.cursor/skills/<name>/` or `~/.cursor/skills/<name>/` | `.claude/skills/<name>/` or `~/.claude/skills/<name>/` | `/create-skill` |
+| What | Cursor | Claude Code | OpenCode | Written by |
+| --- | --- | --- | --- | --- |
+| Your mode skill | `.cursor/skills/<name>-mode/` or `~/.cursor/skills/<name>-mode/` | `.claude/skills/...` or `~/.claude/skills/...` | `.opencode/skills/...` or `~/.config/opencode/skills/...` | `/customize-my-mode` |
+| Source playbooks | `~/.cursor/skills/source-<mcp>/` | `~/.claude/skills/source-<mcp>/` | `~/.config/opencode/skills/source-<mcp>/` | `/create-source-playbook` |
+| Verification skill | `.cursor/skills/verify-<app>/` | `.claude/skills/verify-<app>/` | `.opencode/skills/verify-<app>/` | `/create-verification-skill` |
+| Any skill you author | `.cursor/skills/<name>/` or `~/.cursor/skills/<name>/` | `.claude/skills/<name>/` or `~/.claude/skills/<name>/` | `.opencode/skills/<name>/` or `~/.config/opencode/skills/<name>/` | `/create-skill` |
 
 Commit project skills, so every person and agent on the team uses the same ones. Personal skills stay in your home directory.
 
@@ -69,6 +71,6 @@ Numbers come from a script, `next-id.sh` in the `create-adr` skill, never from c
 
 | Source | Read by | Notes |
 | --- | --- | --- |
-| Your chat transcripts | `/catch-up`, `/retro`, `/customize-my-mode`, Session pickup, `/track-your-work` | Only the active workspace's transcripts. Never another project's, unless you ask. In Claude Code they're under `~/.claude/projects/<slug>/`. |
+| Your chat transcripts | `/catch-up`, `/retro`, `/customize-my-mode`, Session pickup, `/track-your-work` | Only the active workspace's transcripts. Never another project's, unless you ask. In Claude Code they're under `~/.claude/projects/<slug>/`. In OpenCode they are sessions in its database, read with `opencode session` and `opencode api`. |
 | Git history and PRs | `/why`, `/blast-radius`, `/catch-up`, Babysit | Through `git`, `gh`, and `glab`. |
 | MCP servers | `/why`, `/catch-up` | Only the servers listed in the source-playbooks rule. |

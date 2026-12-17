@@ -104,6 +104,30 @@ test('an antigravity session: PreInvocation gates on invocationNum 0, PostToolUs
   assert.deepStrictEqual(s.files, ['/x/app.js'])
 })
 
+test('an opencode session: prompt, shell and edit tools, then the idle event carries native tokens and cost', () => {
+  const base = { cwd: tmp, model: 'claude-sonnet-5-5' }
+  let s = fresh('opencode', 'ses_oc1', 0)
+  s = apply('opencode', { ...base, hook_event_name: 'UserPromptSubmit', prompt: 'Add OpenCode support\ndetails' }, s, 1000)
+  s = apply('opencode', { ...base, hook_event_name: 'PostToolUse', tool_name: 'shell', tool_input: { command: 'node --test' }, tool_output: '# pass 4\n# fail 0' }, s, 2000)
+  assert.deepStrictEqual(s.tests, { state: 'pass', passed: 4, failed: 0 })
+  s = apply('opencode', { ...base, hook_event_name: 'PostToolUse', tool_name: 'edit', tool_input: { path: '/x/app.js' } }, s, 2500)
+  assert.strictEqual(s.tests.state, 'stale')
+  s = apply('opencode', { ...base, hook_event_name: 'PostToolUse', tool_name: 'shell', tool_input: { command: 'pytest -q' }, tool_output: '', error: true }, s, 3000)
+  assert.strictEqual(s.tests.state, 'fail')
+  s = apply('opencode', { ...base, hook_event_name: 'Stop', cost: 0.5, tokens: { input: 1000, output: 200, reasoning: 50, cache: { read: 300, write: 40 } } }, s, 6000)
+  assert.strictEqual(s.name, 'Add OpenCode support')
+  assert.strictEqual(s.model, 'claude-sonnet-5-5')
+  assert.strictEqual(s.turns, 1)
+  assert.strictEqual(s.agentMs, 5000)
+  assert.deepStrictEqual(s.files, ['/x/app.js'])
+  assert.strictEqual(s.cost, 0.5)
+  assert.strictEqual(s.lastTurnCost, 0.5)
+  assert.deepStrictEqual(s.tokens, { input: 1000, output: 250, cacheRead: 300, cacheWrite: 40 })
+  s = apply('opencode', { ...base, hook_event_name: 'Stop', cost: 0.75, tokens: { input: 1500, output: 300, reasoning: 0, cache: { read: 400, write: 40 } } }, s, 7000)
+  assert.strictEqual(s.lastTurnCost, 0.25)
+  assert.strictEqual(s.turns, 2)
+})
+
 test('the board keeps names as data, never markup', () => {
   const html = boardHtml([{ ...fresh('claude', 'x', 0), name: '</script><img src=x onerror=alert(1)>', files: ['/secret/path.js'] }], 0)
   assert.ok(!html.includes('</script><img'))

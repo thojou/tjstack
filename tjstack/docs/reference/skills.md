@@ -68,7 +68,7 @@ Plan work and spread it across agents.
 | [`/arena`](../../skills/orchestrate/arena/SKILL.md) | You want N attempts at the same brief, judged, with the best parts merged into one. | Candidates under `/tmp/arena-<slug>/` or worktrees | Via `/architect` and Feature |
 | [`/swarm`](../../skills/orchestrate/swarm/SKILL.md) | You want parallel coverage over slices, or a race, and one `PASS` / `ISSUES` / `BLOCKED` report. | Per-worker outputs | Yes |
 | [`/figure-it-out`](../../skills/orchestrate/figure-it-out/SKILL.md) | No playbook fits, or the work is large and you'll review it later. Designs a playbook first. | A decision trail via `/track-your-work` | Yes, for large or unattended work |
-| [`/peer-subagent`](../../skills/orchestrate/peer-subagent/SKILL.md) | A brief should run on the Codex CLI, Claude Code, or the Cursor CLI. | A run directory with the prompt, reply, and log | No |
+| [`/peer-subagent`](../../skills/orchestrate/peer-subagent/SKILL.md) | A brief should run on the Codex CLI, Claude Code, the Cursor CLI, or OpenCode. | A run directory with the prompt, reply, and log | No |
 | [`spawn-subagent`](../../skills/orchestrate/spawn-subagent/SKILL.md) | Rarely directly. Sets the model, environment, and worktree for every subagent from your rules. | Worktrees for writing subagents | Yes, before every spawn |
 
 ```text
